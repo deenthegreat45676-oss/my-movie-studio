@@ -1,0 +1,15 @@
+{
+  "name": "my-movie-flash-studio",
+  "version": "1.0.0",
+  "description": "Free Render.com Node.js backend for My Movie Flash Studio",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

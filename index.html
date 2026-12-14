@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Movie Flash Studio</title>
+  <style>
+    :root {
+      --bg-dark: #18181b;
+      --bg-panel: #222226;
+      --bg-header: #2b2b30;
+      --border: #38383f;
+      --accent: #e11d48;
+      --accent-hover: #be123c;
+      --flash-blue: #3b82f6;
+      --flash-gold: #f59e0b;
+      --text-main: #f4f4f5;
+      --text-muted: #a1a1aa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background: var(--bg-dark); color: var(--text-main); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* Top Bar */
+    .topbar {
+      height: 48px; background: var(--bg-header); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+    .brand-badge { background: var(--accent); padding: 3px 7px; border-radius: 4px; font-size: 11px; letter-spacing: 0.5px; }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .movie-title-input {
+      background: var(--bg-dark); border: 1px solid var(--border); color: var(--text-main);
+      padding: 5px 10px; border-radius: 4px; font-size: 13px; width: 190px;
+    }
+
+    button {
+      background: #333339; color: var(--text-main); border: 1px solid var(--border);
+      padding: 6px 11px; border-radius: 4px; font-size: 12px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: 0.15s;
+    }
+    button:hover { background: #42424a; }
+    button.primary { background: var(--accent); border-color: var(--accent); }
+    button.primary:hover { background: var(--accent-hover); }
+    button.blue { background: var(--flash-blue); border-color: var(--flash-blue); }
+    button.blue:hover { background: #2563eb; }
+    button.active { background: var(--flash-gold); color: #111; border-color: var(--flash-gold); }
+
+    /* Main Workspace Grid */
+    .workspace { display: flex; flex: 1; overflow: hidden; }
+
+    /* Left Flash Tool Strip */
+    .toolbar {
+      width: 56px; background: var(--bg-panel); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; align-items: center; padding: 10px 0; gap: 8px;
+    }
+    .tool-btn {
+      width: 40px; height: 40px; padding: 0; justify-content: center; font-size: 18px;
+      border-radius: 6px; position: relative;
+    }
+    .tool-btn span { font-size: 9px; position: absolute; bottom: 2px; color: var(--text-muted); }
+
+    /* Center Stage Area */
+    .stage-container {
+      flex: 1; background: #121214; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; position: relative; overflow: hidden; padding: 16px;
+    }
+    .stage-wrapper {
+      position: relative; width: 800px; height: 450px; background: #ffffff;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.6); border: 2px solid #3f3f46; overflow: hidden;
+    }
+    #onionSkinLayer, #stageLayer {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+    }
+    #onionSkinLayer { opacity: 0.25; pointer-events: none; filter: grayscale(40%); }
+    .stage-item {
+      position: absolute; cursor: grab; user-select: none; transform-origin: center center;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .stage-item:active { cursor: grabbing; }
+    .stage-item.selected { outline: 2px dashed var(--flash-blue); outline-offset: 4px; }
+    .stage-item img { display: block; pointer-events: none; max-width: none; }
+
+    /* Keyframe Mode Banner above Stage */
+    .stage-hud {
+      width: 800px; display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 8px; font-size: 12px;
+    }
+    .keyframe-tabs { display: flex; gap: 4px; background: var(--bg-panel); padding: 3px; border-radius: 6px; border: 1px solid var(--border); }
+    .kf-tab { padding: 4px 10px; border: none; background: transparent; color: var(--text-muted); }
+    .kf-tab.active { background: var(--flash-blue); color: #fff; }
+
+    /* Right Properties Inspector */
+    .inspector {
+      width: 280px; background: var(--bg-panel); border-left: 1px solid var(--border);
+      padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+    }
+    .panel-box { background: var(--bg-dark); border: 1px solid var(--border); border-radius: 6px; padding: 10px; }
+    .panel-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); margin-bottom: 8px; font-weight: 700; }
+    .prop-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; font-size: 12px; }
+    .prop-row:last-child { margin-bottom: 0; }
+    .prop-row input[type="text"], .prop-row input[type="number"], .prop-row select {
+      background: var(--bg-panel); border: 1px solid var(--border); color: var(--text-main);
+      padding: 4px 7px; border-radius: 4px; font-size: 12px; width: 130px;
+    }
+    .prop-row input[type="color"] { width: 44px; height: 26px; border: none; background: none; cursor: pointer; }
+    .toggle-pill {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #27272d; padding: 6px 8px; border-radius: 5px; border: 1px solid var(--border);
+    }
+
+    /* Bottom Flash + My Movie Timeline */
+    .timeline-dock {
+      height: 175px; background: var(--bg-panel); border-top: 1px solid var(--border);
+      display: flex; flex-direction: column;
+    }
+    .timeline-controls {
+      height: 36px; background: var(--bg-header); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 12px;
+    }
+    .tl-group { display: flex; align-items: center; gap: 6px; }
+    .frames-strip {
+      flex: 1; display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+      overflow-x: auto; background: #1b1b1f;
+    }
+    .frame-card {
+      min-width: 112px; height: 112px; background: var(--bg-dark); border: 2px solid var(--border);
+      border-radius: 6px; display: flex; flex-direction: column; justify-content: space-between;
+      padding: 6px; cursor: pointer; position: relative; transition: 0.12s;
+    }
+    .frame-card.active { border-color: var(--flash-gold); box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25); }
+    .frame-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--text-muted); }
+    .frame-tween-badge {
+      font-size: 10px; padding: 1px 5px; border-radius: 3px; background: #2e2e36; color: #a1a1aa;
+    }
+    .frame-tween-badge.on { background: rgba(59, 130, 246, 0.25); color: #60a5fa; border: 1px solid #3b82f6; }
+    .frame-preview {
+      flex: 1; margin: 4px 0; border-radius: 3px; border: 1px solid #2e2e35;
+      display: flex; align-items: center; justify-content: center; font-size: 11px;
+      color: #52525b; overflow: hidden; text-align: center; padding: 2px;
+    }
+    .frame-footer { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none;
+      align-items: center; justify-content: center; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px;
+      width: 480px; max-width: 92vw; padding: 18px;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .theater-list { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; }
+    .theater-item {
+      background: var(--bg-dark); border: 1px solid var(--border); padding: 10px; border-radius: 6px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <!-- Top Studio Header -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">FLASH + MY MOVIE</span>
+      <input id="movieTitleInput" class="movie-title-input" type="text" value="My Awesome Movie" placeholder="Movie Title..." />
+    </div>
+    <div class="top-actions">
+      <button id="btnPlay" class="blue">&#9654; Play Movie</button>
+      <button id="btnStop">&#9632; Stop</button>
+      <button id="btnRenderMp4" class="primary">&#127916; Export .MP4</button>
+      <button id="btnPublish">&#128228; Publish</button>
+      <button id="btnTheater">&#127909; Theater</button>
+    </div>
+  </header>
+
+  <!-- Workspace -->
+  <main class="workspace">
+    <!-- Left Flash Toolbar -->
+    <aside class="toolbar">
+      <button id="toolAddText" class="tool-btn" title="Add Text">T<span>Text</span></button>
+      <button id="toolAddSticker" class="tool-btn" title="Add Sticker">&#128512;<span>Sticker</span></button>
+      <button id="toolAddImage" class="tool-btn" title="Upload Image">&#128444;<span>Image</span></button>
+      <input id="imageFileInput" type="file" accept="image/*" class="hidden" />
+      <button id="toolOnionSkin" class="tool-btn" title="Toggle Onion Skin (Previous Frame)">&#128065;<span>Onion</span></button>
+      <button id="toolBringFront" class="tool-btn" title="Bring Element to Front">&#11014;<span>Front</span></button>
+      <button id="toolDeleteItem" class="tool-btn" title="Delete Selected Element">&#128465;<span>Delete</span></button>
+    </aside>
+
+    <!-- Center Stage -->
+    <section class="stage-container">
+      <div class="stage-hud">
+        <div id="stageStatus">Slide 1 / 1 &bull; Drag items on stage</div>
+        <div class="keyframe-tabs" id="keyframeTabBar">
+          <button class="kf-tab active" data-kf="start">&#9670; Start Keyframe (0%)</button>
+          <button class="kf-tab" data-kf="end">&#9670; End Keyframe (100%)</button>
+        </div>
+      </div>
+
+      <div class="stage-wrapper" id="stageWrapper">
+        <div id="onionSkinLayer"></div>
+        <div id="stageLayer"></div>
+      </div>
+    </section>
+
+    <!-- Right Properties Inspector -->
+    <aside class="inspector">
+      <!-- Slide / Frame Settings -->
+      <div class="panel-box">
+        <div class="panel-title">Slide / Frame Properties</div>
+        <div class="prop-row">
+          <label for="slideDuration">Duration (sec)</label>
+          <input id="slideDuration" type="number" min="0.2" max="15" step="0.1" value="1.5" />
+        </div>
+        <div class="prop-row">
+          <label for="slideBgColor">Background</label>
+          <input id="slideBgColor" type="color" value="#ffffff" />
+        </div>
+        <div class="prop-row">
+          <label for="slideSfx">Sound Effect</label>
+          <select id="slideSfx">
+            <option value="none">None</option>
+            <option value="pop">Pop</option>
+            <option value="ding">Ding</option>
+            <option value="boom">Boom</option>
+            <option value="boing">Boing</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Selected Element + Animation Toggle -->
+      <div class="panel-box" id="elementInspector">
+        <div class="panel-title">Selected Object &amp; Tweening</div>
+        <div id="noSelectionMsg" style="font-size:12px; color:var(--text-muted);">
+          Click an object on the stage to edit its text, size, or animation.
+        </div>
+
+        <div id="selectionControls" class="hidden">
+          <!-- Animation ON/OFF Toggle -->
+          <div class="toggle-pill" style="margin-bottom:10px;">
+            <div>
+              <div style="font-size:12px; font-weight:700;">Motion Tween (Animate)</div>
+              <div style="font-size:10px; color:var(--text-muted);">Move between Start &amp; End</div>
+            </div>
+            <input id="elAnimateToggle" type="checkbox" style="width:18px; height:18px; cursor:pointer;" />
+          </div>
+
+          <div class="prop-row" id="textContentRow">
+            <label for="elText">Text</label>
+            <input id="elText" type="text" />
+          </div>
+          <div class="prop-row" id="textColorRow">
+            <label for="elColor">Color</label>
+            <input id="elColor" type="color" value="#111111" />
+          </div>
+          <div class="prop-row">
+            <label for="elX">Position X</label>
+            <input id="elX" type="number" step="5" />
+          </div>
+          <div class="prop-row">
+            <label for="elY">Position Y</label>
+            <input id="elY" type="number" step="5" />
+          </div>
+          <div class="prop-row">
+            <label for="elScale">Scale</label>
+            <input id="elScale" type="number" min="0.1" max="5" step="0.1" value="1" />
+          </div>
+          <div class="prop-row">
+            <label for="elRotation">Rotation (deg)</label>
+            <input id="elRotation" type="number" step="5" value="0" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Sticker Quick Picker -->
+      <div class="panel-box">
+        <div class="panel-title">Quick Stickers</div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;" id="stickerPalette">
+          <button type="button" class="sticker-pick" data-emoji="&#128512;">&#128512;</button>
+          <button type="button" class="sticker-pick" data-emoji="&#128526;">&#128526;</button>
+          <button type="button" class="sticker-pick" data-emoji="&#128293;">&#128293;</button>
+          <button type="button" class="sticker-pick" data-emoji="&#11088;">&#11088;</button>
+          <button type="button" class="sticker-pick" data-emoji="&#128165;">&#128165;</button>
+          <button type="button" class="sticker-pick" data-emoji="&#128640;">&#128640;</button>
+          <button type="button" class="sticker-pick" data-emoji="&#127918;">&#127918;</button>
+          <button type="button" class="sticker-pick" data-emoji="&#128142;">&#128142;</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Bottom Timeline -->
+  <footer class="timeline-dock">
+    <div class="timeline-controls">
+      <div class="tl-group">
+        <button id="btnAddSlide">+ New Slide</button>
+        <button id="btnCopySlide" class="blue">&#128203; Copy Slide</button>
+        <button id="btnMoveSlideLeft">&#9664; Move</button>
+        <button id="btnMoveSlideRight">Move &#9654;</button>
+        <button id="btnDeleteSlide">&#128465; Delete Slide</button>
+      </div>
+      <div id="renderStatus" style="font-size:12px; color:var(--flash-gold);"></div>
+    </div>
+    <div class="frames-strip" id="framesStrip"></div>
+  </footer>
+
+  <!-- Theater Modal -->
+  <div class="modal-backdrop" id="theaterModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>&#127909; Published Movies Theater</h3>
+        <button id="btnCloseTheater">&#10005;</button>
+      </div>
+      <div class="theater-list" id="theaterList"></div>
+    </div>
+  </div>
+
+  <!-- Sequential Global Scripts (Works offline & on local server) -->
+  <script src="js/state.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/publisher.js"></script>
+  <script src="js/exporter.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
